@@ -36,7 +36,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if watch {
         modal = modal.area(
             egui::Modal::default_area(modal_id())
-                .anchor(egui::Align2::CENTER_TOP, vec2(0.0, 12.0)),
+                .anchor(egui::Align2::CENTER_TOP, vec2(0.0, 24.0)),
         );
     }
     let max_modal_w = (ctx.content_rect().width() - if watch { 36.0 } else { 48.0 }).max(220.0);

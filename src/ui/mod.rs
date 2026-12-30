@@ -683,12 +683,22 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
             None,
         ),
     };
+    let watch = crate::watch::active(ui.ctx());
     egui::Panel::top("banner")
         .show_separator_line(false)
         .frame(
             Frame::new()
                 .fill(palette.panel)
-                .inner_margin(Margin::symmetric(14, 6)),
+                .inner_margin(if watch {
+                    Margin {
+                        left: 28,
+                        right: 28,
+                        top: 12,
+                        bottom: 6,
+                    }
+                } else {
+                    Margin::symmetric(14, 6)
+                }),
         )
         .show(ui, |ui| {
             // Over a page with no header (Settings, or no chat open) the

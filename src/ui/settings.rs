@@ -245,8 +245,76 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // Measured where the row stands unscrolled, so scrolling moves it away.
     let page = ui.max_rect();
     let watch = crate::watch::active(ui.ctx());
-    let side_margin = if watch { 10.0 } else { SIDE_MARGIN };
-    let top_margin = if watch { 10.0 } else { TOP_MARGIN };
+    let side_margin = if watch { 14.0 } else { SIDE_MARGIN };
+    let top_margin = if watch { 8.0 } else { TOP_MARGIN };
+    if watch {
+        // Fixed non-scrolling header clear of the curved top corners, with a
+        // generous touch target so ScrollArea can never steal a Back tap.
+        egui::Panel::top("watch-settings-header")
+            .show_separator_line(false)
+            .frame(
+                Frame::new()
+                    .fill(palette.panel)
+                    .inner_margin(Margin {
+                        left: 22,
+                        right: 22,
+                        top: 12,
+                        bottom: 6,
+                    }),
+            )
+            .show(ui, |ui| {
+                let rtl = super::mirror::rtl(ui.ctx());
+                let row_h = 40.0;
+                let (back_rect, back_resp) = ui.allocate_exact_size(
+                    vec2(ui.available_width(), row_h),
+                    Sense::click(),
+                );
+                if ui.is_rect_visible(back_rect) {
+                    let arrow_center = if rtl {
+                        pos2(back_rect.right() - 18.0, back_rect.center().y)
+                    } else {
+                        pos2(back_rect.left() + 18.0, back_rect.center().y)
+                    };
+                    let pill = Rect::from_center_size(arrow_center, vec2(36.0, 36.0));
+                    ui.painter().rect_filled(
+                        pill,
+                        CornerRadius::same(18),
+                        if back_resp.is_pointer_button_down_on() {
+                            palette.surface_hover
+                        } else {
+                            palette.surface
+                        },
+                    );
+                    theme::paint_icon(
+                        ui,
+                        super::mirror::icon(Icon::ArrowLeft, rtl),
+                        pill,
+                        20.0,
+                        palette.text,
+                    );
+                    let title = crate::i18n::gettext(locale, "Settings");
+                    let title_pos = if rtl {
+                        pos2(pill.left() - 10.0, back_rect.center().y)
+                    } else {
+                        pos2(pill.right() + 10.0, back_rect.center().y)
+                    };
+                    ui.painter().bidi_text(
+                        title_pos,
+                        if rtl {
+                            egui::Align2::RIGHT_CENTER
+                        } else {
+                            egui::Align2::LEFT_CENTER
+                        },
+                        title.as_ref(),
+                        theme::bold(21.0),
+                        palette.text,
+                    );
+                }
+                if back_resp.clicked() {
+                    app.actions.push(Action::Open(Page::Chats));
+                }
+            });
+    }
     let column_width = (page.width() - 2.0 * side_margin).clamp(0.0, COLUMN_WIDTH);
     let room = super::caption_room(
         ui.ctx(),
@@ -283,29 +351,31 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     .layout(Layout::top_down(align)),
                 |ui| {
                     ui.set_width(width);
-                    ui.add_space(room.top);
-                    ui.horizontal(|ui| {
-                        ui.add_space(if rtl { room.right } else { room.left });
-                        if theme::icon_button(
-                            ui,
-                            super::mirror::icon(Icon::ArrowLeft, super::mirror::rtl(ui.ctx())),
-                            20.0,
-                            palette.secondary,
-                            palette.text,
-                            crate::i18n::gettext(app.locale, "Back (Esc)").as_ref(),
-                        )
-                        .clicked()
-                        {
-                            app.actions.push(Action::Open(Page::Chats));
-                        }
-                        theme::text(
-                            ui,
-                            crate::i18n::gettext(locale, "Settings"),
-                            theme::bold(24.0),
-                            palette.text,
-                        );
-                    });
-                    ui.add_space(14.0);
+                    if !watch {
+                        ui.add_space(room.top);
+                        ui.horizontal(|ui| {
+                            ui.add_space(if rtl { room.right } else { room.left });
+                            if theme::icon_button(
+                                ui,
+                                super::mirror::icon(Icon::ArrowLeft, super::mirror::rtl(ui.ctx())),
+                                20.0,
+                                palette.secondary,
+                                palette.text,
+                                crate::i18n::gettext(app.locale, "Back (Esc)").as_ref(),
+                            )
+                            .clicked()
+                            {
+                                app.actions.push(Action::Open(Page::Chats));
+                            }
+                            theme::text(
+                                ui,
+                                crate::i18n::gettext(locale, "Settings"),
+                                theme::bold(24.0),
+                                palette.text,
+                            );
+                        });
+                        ui.add_space(14.0);
+                    }
                     search(app, ui);
                     ui.add_space(6.0);
                     let filter = Filter::new(&app.settings_search);
@@ -322,6 +392,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             theme::regular(14.0),
                             palette.secondary,
                         );
+                    }
+                    if watch {
+                        ui.add_space(36.0);
                     }
                 },
             );

@@ -3581,6 +3581,12 @@ impl App {
             options.zoom_with_keyboard = false;
             // Only our quit handler distinguishes Ctrl+Q from Ctrl+Alt+Q.
             options.quit_shortcuts.clear();
+            // Capacitive touchscreen taps on a 280 DPI smartwatch routinely
+            // drift 8-18 px during finger lift; default 6 px turns taps into
+            // canceled drags inside ScrollAreas.
+            if crate::watch::enabled() {
+                options.input_options.max_click_dist = 24.0;
+            }
         });
         // A keystroke that wraps the draft is applied in one pass, and the
         // bottom panel holding the composer only takes the new height in

@@ -270,7 +270,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
             let (top, _) = ui.allocate_exact_size(vec2(width, above + GAP), Sense::hover());
             super::titlebar_drag(ui, top);
         } else {
-            ui.add_space(GAP);
+            ui.add_space(if crate::watch::active(ui.ctx()) {
+                22.0
+            } else {
+                GAP
+            });
         }
         let bottom: Vec<Destination> = [
             Destination::AllUnread,
@@ -282,7 +286,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
         .into_iter()
         .filter(|destination| destination.offered(app))
         .collect();
-        let foot = bottom.len() as f32 * (PLATE + GAP) + GAP + AVATAR + GAP;
+        let watch_bottom = if crate::watch::active(ui.ctx()) { 22.0 } else { GAP };
+        let foot = bottom.len() as f32 * (PLATE + GAP) + GAP + AVATAR + watch_bottom;
         let top = [
             Destination::Chats,
             Destination::Calls,
@@ -352,6 +357,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
             ui.vertical_centered(|ui| {
                 super::accounts::avatar_button(app, ui, AVATAR).tab_stop(Stop::Profile);
             });
+            ui.add_space(watch_bottom);
         });
     });
     let rect = response.response.rect;

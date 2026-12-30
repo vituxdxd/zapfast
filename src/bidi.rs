@@ -318,6 +318,9 @@ pub trait ResponseExt {
 )]
 impl ResponseExt for egui::Response {
     fn bidi_hover_text(self, text: impl Into<WidgetText>) -> Self {
+        if crate::watch::enabled() {
+            return self;
+        }
         let text = text.into();
         if !fastframe_ui::bidi::REORDERS || !fastframe_ui::bidi::has_rtl(text.text()) {
             return self.on_hover_text(text);
@@ -327,6 +330,9 @@ impl ResponseExt for egui::Response {
     }
 
     fn bidi_disabled_hover_text(self, text: impl Into<WidgetText>) -> Self {
+        if crate::watch::enabled() {
+            return self;
+        }
         let text = text.into();
         if !fastframe_ui::bidi::REORDERS || !fastframe_ui::bidi::has_rtl(text.text()) {
             return self.on_disabled_hover_text(text);

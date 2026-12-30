@@ -108,10 +108,10 @@ pub fn show_docked(app: &App, ui: &mut egui::Ui) {
                 .fill(palette.panel)
                 .stroke(Stroke::new(1.0, palette.outline))
                 .inner_margin(Margin {
-                    left: 4,
-                    right: 4,
+                    left: 6,
+                    right: 6,
                     top: 4,
-                    bottom: 6,
+                    bottom: 16,
                 }),
         )
         .show(ui, |ui| {
@@ -302,8 +302,10 @@ fn draw_numeric(
         });
     }
 
+    let key_w = (width - 32.0 - gap * 2.0) / 3.0;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
+        ui.add_space(16.0);
         let back_label = if is_numeric_target(target) { "⌫" } else { "ABC" };
         if key_button(
             ui,
@@ -607,14 +609,17 @@ fn draw_bottom_row(
     gap: f32,
 ) {
     let width = ui.available_width();
-    let mode_w = 54.0;
-    let accent_w = 46.0;
-    let dot_w = 38.0;
-    let enter_w = 64.0;
-    let space_w = (width - mode_w - accent_w - dot_w - enter_w - gap * 4.0).max(60.0);
+    let corner_inset = 16.0;
+    let inner_w = (width - corner_inset * 2.0).max(200.0);
+    let mode_w = 50.0;
+    let accent_w = 42.0;
+    let dot_w = 34.0;
+    let enter_w = 60.0;
+    let space_w = (inner_w - mode_w - accent_w - dot_w - enter_w - gap * 4.0).max(52.0);
 
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
+        ui.add_space(corner_inset);
         let sym_label = if state.layer == Layer::Symbols {
             "ABC"
         } else {

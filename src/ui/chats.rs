@@ -157,11 +157,12 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
     // tall as its own, so the two titles share a centre line. The right
     // margin matches the left, so the search field and the chips end where
     // the rows' timestamps do.
+    let watch = crate::watch::active(ui.ctx());
     Frame::new()
         .inner_margin(Margin {
             left: 14,
-            right: 14,
-            top: 8,
+            right: if watch { 24 } else { 14 },
+            top: if watch { 16 } else { 8 },
             bottom: HEADER_BOTTOM as i8,
         })
         .show(ui, |ui| {

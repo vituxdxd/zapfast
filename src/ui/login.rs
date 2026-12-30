@@ -84,19 +84,21 @@ pub(super) fn card(
                     .id_salt((salt, "watch-login-scroll"))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        let margin = 10.0;
-                        let card_width = (rect.width() - margin * 2.0).max(200.0);
-                        ui.add_space(margin);
+                        let side_margin = 14.0;
+                        let card_width = (rect.width() - side_margin * 2.0).max(200.0);
+                        // Keep top/bottom clear of the AI35G's curved AMOLED corners.
+                        ui.add_space(18.0);
                         ui.vertical_centered(|ui| {
                             Frame::new()
                                 .fill(palette.panel)
                                 .stroke(Stroke::new(1.0, palette.outline))
-                                .corner_radius(CornerRadius::same(theme::RADIUS + 4))
-                                .inner_margin(Margin::same(14))
+                                .corner_radius(CornerRadius::same(theme::RADIUS + 8))
+                                .inner_margin(Margin::same(16))
                                 .show(ui, |ui| {
-                                    ui.set_width((card_width - 28.0).max(160.0));
+                                    ui.set_width((card_width - 32.0).max(160.0));
                                     ui.spacing_mut().item_spacing.y = 6.0;
                                     ui.horizontal(|ui| {
+                                        ui.add_space(4.0);
                                         let (logo, _) = ui.allocate_exact_size(
                                             Vec2::splat(30.0),
                                             egui::Sense::hover(),
@@ -111,6 +113,7 @@ pub(super) fn card(
                                         ui.with_layout(
                                             Layout::right_to_left(Align::Center),
                                             |ui| {
+                                                ui.add_space(4.0);
                                                 let label = super::keys::label(
                                                     &crate::i18n::gettext(
                                                         app.locale,
@@ -120,7 +123,7 @@ pub(super) fn card(
                                                 if theme::icon_button(
                                                     ui,
                                                     Icon::Settings,
-                                                    18.0,
+                                                    20.0,
                                                     palette.secondary,
                                                     palette.text,
                                                     &label,
@@ -138,7 +141,7 @@ pub(super) fn card(
                                     body(app, ui);
                                 });
                         });
-                        ui.add_space(margin);
+                        ui.add_space(26.0);
                     });
                 return;
             }

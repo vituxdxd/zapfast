@@ -429,6 +429,7 @@ fn glass(palette: &Palette, rect: Rect, radius: f32) -> egui::Shape {
 fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
     let palette = app.palette;
     let title = app.chat_title(chat);
+    let watch = crate::watch::active(ui.ctx());
     let rect = egui::Panel::top("chat-header")
         .show_separator_line(false)
         .frame(
@@ -440,7 +441,16 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                 } else {
                     palette.panel
                 })
-                .inner_margin(Margin::symmetric(14, 8)),
+                .inner_margin(if watch {
+                    Margin {
+                        left: 22,
+                        right: 22,
+                        top: 14,
+                        bottom: 8,
+                    }
+                } else {
+                    Margin::symmetric(14, 8)
+                }),
         )
         .show(ui, |ui| {
             // The chat list, expanded or collapsed, clears the traffic lights.
@@ -1586,16 +1596,26 @@ fn attachment_review(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Option<bo
 /// Draws the composer and queues sends with the originating account and selected mentions.
 fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<bool>) {
     let palette = app.palette;
+    let watch = crate::watch::active(ui.ctx());
     let shown = egui::Panel::bottom("composer")
         .show_separator_line(false)
         .frame(
             Frame::new()
                 .fill(Color32::TRANSPARENT)
-                .inner_margin(Margin {
-                    left: 8,
-                    right: 8,
-                    top: COMPOSER_TOP,
-                    bottom: 8,
+                .inner_margin(if watch {
+                    Margin {
+                        left: 18,
+                        right: 18,
+                        top: COMPOSER_TOP,
+                        bottom: 16,
+                    }
+                } else {
+                    Margin {
+                        left: 8,
+                        right: 8,
+                        top: COMPOSER_TOP,
+                        bottom: 8,
+                    }
                 }),
         )
         .show(ui, |ui| {

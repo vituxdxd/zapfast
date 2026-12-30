@@ -1048,7 +1048,7 @@ pub fn icon_button(
     reveal_focus(&response);
     #[cfg(any(test, feature = "demo"))]
     crate::ui::focus::name_button(ui.ctx(), tooltip, response.id);
-    if tooltip.is_empty() {
+    if tooltip.is_empty() || crate::watch::enabled() {
         response
     } else {
         response.bidi_hover_text(tooltip)
@@ -1083,7 +1083,7 @@ pub fn circle_button(
     focus_outline_on_fill(ui, response.id, response.rect, diameter / 2.0, fill);
     #[cfg(any(test, feature = "demo"))]
     crate::ui::focus::name_button(ui.ctx(), tooltip, response.id);
-    if tooltip.is_empty() {
+    if tooltip.is_empty() || crate::watch::enabled() {
         response
     } else {
         response.bidi_hover_text(tooltip)
