@@ -1,0 +1,22 @@
+#!/bin/sh
+# Launcher wrapper for ZapFast on Microwear ULTRA Ai 3 5G (AsteroidOS / Panfrost Mali-T820).
+
+export PAN_MESA_DEBUG="${PAN_MESA_DEBUG:-noafbc}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR}/bus}"
+export ZAPFAST_WATCH=1
+
+# Inherit AsteroidOS configured language when launched outside a login shell.
+if [ -z "${LANG:-}" ] && [ -r /etc/locale.conf ]; then
+    # shellcheck disable=SC1091
+    . /etc/locale.conf
+    export LANG
+fi
+if [ -z "${LANG:-}" ] && [ -r /home/ceres/.config/locale.conf ]; then
+    # shellcheck disable=SC1091
+    . /home/ceres/.config/locale.conf
+    export LANG
+fi
+
+exec /usr/bin/zapfast --watch "$@"

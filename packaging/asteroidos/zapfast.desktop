@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Categories=Applications;Network;InstantMessaging;
+Exec=/usr/bin/zapfast-watch
+Icon=zapfast
+X-Asteroid-Center-Color=#00A884
+X-Asteroid-Outer-Color=#001C16
+Name=ZapFast
+Comment=Native WhatsApp client
+Comment[pt_BR]=Cliente nativo do WhatsApp
+StartupNotify=false
