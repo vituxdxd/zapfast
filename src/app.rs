@@ -8437,7 +8437,7 @@ impl App {
         }
         self.scroll_to_bottom = true;
         self.at_bottom = true;
-        self.focus_composer = true;
+        self.focus_composer = !crate::watch::enabled();
         self.ensure_loaded(&id);
         // Read again on every open: a pin that expired while the chat was
         // closed leaves the line under the header.
@@ -8477,6 +8477,9 @@ impl App {
     /// Returns keyboard focus to the open conversation when no search or
     /// overlay is active.
     fn refocus_composer(&mut self, ctx: &egui::Context) {
+        if crate::watch::enabled() {
+            return;
+        }
         let search_focused = ctx.memory(|memory| memory.has_focus(egui::Id::unique("chat-search")));
         if self.chat_view()
             && self.dialog.is_none()
@@ -9188,7 +9191,7 @@ impl App {
     /// automatic check over. Finding one downloads nothing by itself: a copy
     /// a package manager owns is still told to update through it.
     fn check_for_updates(&mut self, now: Instant) {
-        if self.backend.is_offline() {
+        if self.backend.is_offline() || crate::watch::enabled() {
             return;
         }
         self.last_update_check = Some(now);

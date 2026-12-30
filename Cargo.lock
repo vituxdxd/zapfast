@@ -2287,7 +2287,6 @@ checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 [[package]]
 name = "fastframe-audio"
 version = "0.21.0"
-source = "git+https://github.com/crmne/fastframe?tag=v0.21.0#120848a0d656e4f2876699fab1437411d8c3cd71"
 dependencies = [
  "cpal",
  "libc",

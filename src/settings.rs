@@ -706,9 +706,14 @@ impl DevicePreferences {
 
 impl Default for Settings {
     fn default() -> Self {
+        let watch = crate::watch::enabled();
         Self {
             version: SETTINGS_VERSION,
-            theme: ThemeChoice::System,
+            theme: if watch {
+                ThemeChoice::Dark
+            } else {
+                ThemeChoice::System
+            },
             messages_theme: false,
             font: FontChoice::System,
             custom_titlebar: false,
@@ -731,11 +736,11 @@ impl Default for Settings {
             dark_wallpaper_color: WallpaperColor::Theme,
             wallpaper_image: None,
             last_chat: None,
-            show_shortcut_hints: true,
+            show_shortcut_hints: !watch,
             recent_emoji: Vec::new(),
             reaction_emoji: Vec::new(),
             giphy_key: String::new(),
-            keep_running_in_background: true,
+            keep_running_in_background: !watch,
             tray_icon: TrayIcon::Colour,
             notifications: true,
             notification_content: true,
@@ -746,7 +751,7 @@ impl Default for Settings {
             keep_chats_archived: true,
             proxy: String::new(),
             remembered_call_proxy: None,
-            check_for_updates: true,
+            check_for_updates: !watch,
             download_updates_automatically: false,
             save_contacts_to_phone: true,
             voice_speed: 1.0,

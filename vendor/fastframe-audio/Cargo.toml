@@ -1,0 +1,62 @@
+[package]
+name = "fastframe-audio"
+description = "Audio output and input for egui apps: a device stream that really idles when paused, follows the default device and reopens after failures"
+version = "0.21.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+authors = ["Carmine Paolino <carmine@paolino.me>"]
+repository = "https://github.com/crmne/fastframe"
+readme = "README.md"
+keywords = ["audio", "cpal", "pipewire", "volume-mixer", "egui"]
+categories = ["multimedia::audio"]
+
+[features]
+default = ["pipewire", "pulseaudio"]
+# PulseAudio (pure Rust) and optional PipeWire host selection on Linux.
+pulseaudio = ["cpal/pulseaudio"]
+pipewire = ["cpal/pipewire"]
+# `MixerRender`: a renderer that plays rodio's mixer, for apps that mix with
+# rodio. Off by default.
+rodio = ["dep:rodio"]
+
+[dependencies]
+cpal = { git = "https://github.com/crmne/cpal", rev = "fcd8b6ebee9d822426fa8d6839cdd89af6e0d491" }
+log = { version = "0.4", features = ["std"] }
+rodio = { version = "0.23", default-features = false, optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# On Linux, PulseAudio (pure Rust) is enabled unconditionally; PipeWire is
+# gated on the `pipewire` feature (on by default) so embedded Linux targets
+# without libpipewire can run cleanly on PulseAudio + ALSA.
+cpal = { git = "https://github.com/crmne/cpal", rev = "fcd8b6ebee9d822426fa8d6839cdd89af6e0d491", features = ["pulseaudio"] }
+zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
+
+[[example]]
+name = "mixer"
+required-features = ["rodio"]
+
+# The workspace forbids unsafe code. Joining MMCSS and raising a thread's
+# priority are one OS call each, so this crate carries the workspace's lints
+# with `unsafe_code` lowered to `deny`, allowed only in `mmcss.rs`,
+# `feeder.rs` and `realtime.rs`, with a SAFETY note on each call, and in the
+# test-only `allocations.rs`, whose counting allocator is an `unsafe impl`.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"

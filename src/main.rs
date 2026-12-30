@@ -23,6 +23,9 @@ struct Cli {
     /// and ZapFast keeps running in the background. For login autostart.
     #[arg(long)]
     start_hidden: bool,
+    /// Run in compact smartwatch mode (412x502 borderless Wayland UI, touch ergonomics, no desktop tray).
+    #[arg(long)]
+    watch: bool,
 
     /// Start with offline sample chats.
     #[cfg(feature = "demo")]
@@ -179,7 +182,7 @@ fn default_log_filter(verbose: bool) -> &'static str {
         // env_logger treats '/' as a message-regex separator, so it cannot
         // select the literal target Client/AppState here. Enable Client INFO;
         // the protocol redactor reduces every such line to a fixed category.
-        "warn,zapfast=info,fastframe_fonts=info,Client=info,arboard=error"
+        "warn,zapfast=info,fastframe_fonts=info,Client=info,arboard=error,zbus=error,winit::platform_impl::linux::wayland::window::state=error"
     }
 }
 
@@ -210,6 +213,7 @@ fn run() -> eframe::Result<()> {
     // `--update-receipt` and `--update-error` off the command line.
     let launch = fastframe_update::intercept(&zapfast::updates::CONFIG);
     let cli = Cli::parse_from(&launch.arguments);
+    zapfast::watch::init(cli.watch);
     let discovered = paths::AppDirs::discover();
     // A control command only talks to the running copy: whatever the answer,
     // it never starts ZapFast and never stops a process itself.
@@ -357,13 +361,17 @@ fn run() -> eframe::Result<()> {
         log::warn!("could not save the notification sounds' copies: {error}");
     }
     zapfast::util::prepare_phone_formats();
+    let watch_mode = zapfast::watch::enabled();
     // The drawn title bar (Windows and Linux): GNOME's button layout and
     // icons, read once, and the choice every window is made with.
-    fastframe_titlebar::init();
+    // Disabled on smartwatch builds where Lipstick owns full-screen surfaces.
+    if !watch_mode {
+        fastframe_titlebar::init();
+    }
     #[cfg(feature = "demo")]
-    let custom_titlebar = settings.custom_titlebar || cli.demo_titlebar;
+    let custom_titlebar = !watch_mode && (settings.custom_titlebar || cli.demo_titlebar);
     #[cfg(not(feature = "demo"))]
-    let custom_titlebar = settings.custom_titlebar;
+    let custom_titlebar = !watch_mode && settings.custom_titlebar;
     fastframe_titlebar::set_enabled(custom_titlebar);
     // A Cargo build has no application bundle to supply its Dock icon.
     #[cfg(target_os = "macos")]
@@ -376,7 +384,7 @@ fn run() -> eframe::Result<()> {
     let mut app = if demo {
         demo_app(&waker, dirs, settings)
     } else {
-        app::App::new(&waker, dirs, settings, app::AppOptions { tray: true })
+        app::App::new(&waker, dirs, settings, app::AppOptions { tray: !watch_mode })
             .map_err(|error| eframe::Error::AppCreation(error.into()))?
     };
     if cli.verbose {
@@ -696,7 +704,12 @@ fn native_options(
     geometry: fastframe_shell::window::Geometry,
     transparent: bool,
 ) -> eframe::NativeOptions {
-    let default_size = demo_size_arg().unwrap_or([1180.0, 780.0]);
+    let watch_mode = zapfast::watch::enabled();
+    let default_size = demo_size_arg().unwrap_or(if watch_mode {
+        [zapfast::watch::SCREEN_WIDTH, zapfast::watch::SCREEN_HEIGHT]
+    } else {
+        [1180.0, 780.0]
+    });
     let viewport = egui::ViewportBuilder::default()
         .with_title(if demo { "ZapFast Demo" } else { "ZapFast" })
         .with_app_id(if demo {
@@ -705,9 +718,9 @@ fn native_options(
             fastframe_desktop::desktop_entry("zapfast")
         });
     // The remembered size and position, from the settings, over the default
-    // size. Demo runs keep their fixed screenshot size.
+    // size. Demo and watch runs keep their fixed panel size.
     let viewport = viewport.with_inner_size(default_size);
-    let viewport = if demo {
+    let viewport = if demo || watch_mode {
         viewport
     } else {
         geometry.apply(viewport)
@@ -716,18 +729,22 @@ fn native_options(
         // Keep the floor small enough that Windows can still snap the window
         // into narrow Aero Snap and LG Screen Split zones (a 2560 px ultrawide
         // split four ways is about 640 px wide, which a 720 px minimum blocks).
-        .with_min_inner_size([400.0, 300.0])
+        .with_min_inner_size(if watch_mode {
+            [320.0, 320.0]
+        } else {
+            [400.0, 300.0]
+        })
         .with_icon(app_icon())
         // macOS uses a full-size content view under the traffic lights.
         .with_fullsize_content_view(true)
         // Transparent where the Messages theme can show the desktop through
         // its sidebar; every other theme paints the window opaque.
-        .with_transparent(transparent)
+        .with_transparent(if watch_mode { false } else { transparent })
         .with_titlebar_shown(false)
         .with_title_shown(false)
-        // Windows and Linux: no frame when ZapFast draws its own title bar.
-        // Fixed for the window's life; a new choice replaces the window.
-        .with_decorations(!fastframe_titlebar::enabled());
+        // Watch surfaces are always borderless under AsteroidOS Lipstick;
+        // desktop omits the frame only when ZapFast draws its own title bar.
+        .with_decorations(!watch_mode && !fastframe_titlebar::enabled());
     // ZapFast keeps no eframe storage of its own (the `persistence` feature is
     // off). eframe loaded the window it had saved at every start, whatever the
     // settings remembered, so the window opened where a release before 0.20
@@ -843,6 +860,10 @@ impl eframe::App for Shell {
         #[cfg(windows)]
         windows_input::restore_at(_input);
 
+        if zapfast::watch::enabled() {
+            zapfast::watch::drain_events(_input);
+        }
+
         #[cfg(feature = "demo")]
         self.demo_input(_ctx, _input);
     }
@@ -884,6 +905,9 @@ impl Shell {
     fn window_logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if !std::mem::replace(&mut self.window_recovery_checked, true) {
             fastframe_shell::window::recover_offscreen(ctx, frame);
+            if zapfast::watch::enabled() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CursorVisible(false));
+            }
         }
         let app = &mut *self.app;
         #[cfg(feature = "demo")]

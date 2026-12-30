@@ -242,15 +242,165 @@ fn identity_for(parent: &Path) -> Result<String> {
 
 fn platform_store() -> Result<std::sync::Arc<dyn CredentialStoreApi>> {
     #[cfg(target_os = "linux")]
-    let store = zbus_secret_service_keyring_store::Store::new();
+    {
+        if crate::watch::enabled() {
+            return Ok(FileKeyStore::default_store()?);
+        }
+        match zbus_secret_service_keyring_store::Store::new() {
+            Ok(store) => return Ok(store as std::sync::Arc<dyn CredentialStoreApi>),
+            Err(error) => {
+                log::warn!(
+                    "OS secret service unavailable ({error}); falling back to local 0600 key store"
+                );
+                return Ok(FileKeyStore::default_store()?);
+            }
+        }
+    }
     #[cfg(target_os = "macos")]
     let store = apple_native_keyring_store::keychain::Store::new();
     #[cfg(windows)]
     let store = windows_native_keyring_store::Store::new();
+    #[cfg(not(target_os = "linux"))]
     Ok(store
         .map_err(keyring_error)
         .context("Unlock your OS keyring and restart ZapFast")?
         as std::sync::Arc<dyn CredentialStoreApi>)
+}
+
+/// File-backed `0600` credential store for embedded Linux environments (such as
+/// AsteroidOS) where no `org.freedesktop.secrets` daemon is present.
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+struct FileKeyStore {
+    dir: std::path::PathBuf,
+}
+
+#[cfg(target_os = "linux")]
+impl FileKeyStore {
+    fn default_store() -> Result<std::sync::Arc<dyn CredentialStoreApi>> {
+        let dir = crate::paths::AppDirs::discover().state.join("keyring");
+        Self::ensure_dir(&dir)?;
+        Ok(std::sync::Arc::new(Self { dir }))
+    }
+
+    fn ensure_dir(dir: &Path) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        fs::create_dir_all(dir)
+            .with_context(|| format!("Could not create key store directory {}", dir.display()))?;
+        let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+        Ok(())
+    }
+
+    fn path_for(&self, service: &str, user: &str) -> std::path::PathBuf {
+        let digest = Sha256::digest(format!("{service}\0{user}").as_bytes());
+        let name: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        self.dir.join(format!("{name}.key"))
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+struct FileCredential {
+    path: std::path::PathBuf,
+    service: String,
+    user: String,
+}
+
+#[cfg(target_os = "linux")]
+impl keyring_core::api::CredentialApi for FileCredential {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+        use std::io::Write;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        if let Some(parent) = self.path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| keyring_core::Error::PlatformFailure(Box::new(e)))?;
+            let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
+        }
+        let tmp = self.path.with_extension(format!("tmp.{}", std::process::id()));
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&tmp)
+            .map_err(|e| keyring_core::Error::PlatformFailure(Box::new(e)))?;
+        file.write_all(secret)
+            .and_then(|()| file.sync_all())
+            .map_err(|e| {
+                let _ = fs::remove_file(&tmp);
+                keyring_core::Error::PlatformFailure(Box::new(e))
+            })?;
+        fs::rename(&tmp, &self.path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            keyring_core::Error::PlatformFailure(Box::new(e))
+        })?;
+        Ok(())
+    }
+
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
+        match fs::read(&self.path) {
+            Ok(bytes) => Ok(bytes),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Err(keyring_core::Error::NoEntry)
+            }
+            Err(error) => Err(keyring_core::Error::PlatformFailure(Box::new(error))),
+        }
+    }
+
+    fn delete_credential(&self) -> keyring_core::Result<()> {
+        match fs::remove_file(&self.path) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Err(keyring_core::Error::NoEntry)
+            }
+            Err(error) => Err(keyring_core::Error::PlatformFailure(Box::new(error))),
+        }
+    }
+
+    fn get_credential(&self) -> keyring_core::Result<Option<std::sync::Arc<keyring_core::api::Credential>>> {
+        if self.path.exists() {
+            Ok(None)
+        } else {
+            Err(keyring_core::Error::NoEntry)
+        }
+    }
+
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        Some((self.service.clone(), self.user.clone()))
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl CredentialStoreApi for FileKeyStore {
+    fn vendor(&self) -> String {
+        "zapfast-local-file-keystore".to_owned()
+    }
+
+    fn id(&self) -> String {
+        self.dir.display().to_string()
+    }
+
+    fn build(
+        &self,
+        service: &str,
+        user: &str,
+        _modifiers: Option<&std::collections::HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
+        let cred = FileCredential {
+            path: self.path_for(service, user),
+            service: service.to_owned(),
+            user: user.to_owned(),
+        };
+        Ok(keyring_core::Entry::new_with_credential(std::sync::Arc::new(cred)))
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
 }
 
 fn key_from_entry(path: &Path, entry: &keyring_core::Entry) -> Result<Zeroizing<[u8; 32]>> {

@@ -45,7 +45,7 @@ directories = "6"
 # feature of its own since 0.37. `persistence` stays off: eframe loads the
 # window it saved at every start even with `persist_window` off, and that file
 # opened the window where a release before 0.20 left it (#874).
-eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "glow", "default_fonts", "links", "wayland", "x11"] }
+eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "glow", "default_fonts", "links", "wayland"] }
 # egui 0.37 and later bundle their monochrome emoji faces only behind
 # `monochrome_emoji_fonts`. fastframe-emoji paints the colour picture over
 # their glyphs, which give each emoji its width and stand in while a picture
@@ -247,10 +247,10 @@ fastframe-power = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" 
 # Saves that are never half written: settings and the chosen wallpaper.
 fastframe-file = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
 # Every sound and recording: one device stream that idles while nothing plays,
-# follows the default device and reopens after failures. On Linux it plays to
-# PipeWire or PulseAudio itself, so Linux builds need libpipewire's headers and
-# clang.
-fastframe-audio = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0" }
+# follows the default device and reopens after failures. Local copy makes the
+# PipeWire host optional so embedded Linux targets without libpipewire run
+# natively on PulseAudio + ALSA.
+fastframe-audio = { path = "vendor/fastframe-audio", default-features = false, features = ["pulseaudio"] }
 # Self-update from GitHub releases with signed checksums, a helper and rollback.
 fastframe-update = { git = "https://github.com/crmne/fastframe", tag = "v0.21.0", features = ["reqwest"] }
 # The painters fastframe-ui's components draw with, taken from ZapFast's own
@@ -345,7 +345,7 @@ wl-clipboard-rs = "0.9"
 # buttons. eframe without its default features leaves winit with only a
 # plain, square grey frame there (#397). The feature applies to eframe's
 # winit, the fork in [patch.crates-io].
-winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }
+winit = { version = "0.30", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
@@ -399,6 +399,12 @@ name = "macos_menu"
 harness = false
 
 [features]
+default = ["desktop"]
+# Full desktop build: PipeWire audio, X11 fallback, and Adwaita CSD on Wayland.
+desktop = ["fastframe-audio/pipewire", "eframe/x11", "winit/wayland-csd-adwaita"]
+# Compact smartwatch build (Microwear ULTRA Ai 3 5G / AsteroidOS): PulseAudio +
+# ALSA without libpipewire, borderless Wayland without desktop CSD, watch UX.
+watch = []
 # Sample data, layout tests, and screenshots. Not used in release builds.
 demo = []
 

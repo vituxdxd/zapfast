@@ -229,11 +229,16 @@ pub fn forget(ctx: &egui::Context, uri: &str) {
 /// more than the budget holds does not reload them on the next one.
 pub fn sweep(ctx: &egui::Context) {
     let frame = ctx.cumulative_frame_nr();
+    let budget = if crate::watch::enabled() {
+        crate::watch::IMAGE_CACHE_BUDGET
+    } else {
+        BUDGET
+    };
     let stale: Vec<String> = {
         let registry = registry(ctx);
         let mut entries = registry.0.lock().unwrap_or_else(|p| p.into_inner());
         let mut held: usize = entries.values().map(Entry::cost).sum();
-        if held <= BUDGET {
+        if held <= budget {
             return;
         }
         let mut idle: Vec<(u64, String, usize)> = entries
@@ -244,7 +249,7 @@ pub fn sweep(ctx: &egui::Context) {
         idle.sort_unstable();
         let mut stale = Vec::new();
         for (_, uri, cost) in idle {
-            if held <= BUDGET {
+            if held <= budget {
                 break;
             }
             held -= cost;
