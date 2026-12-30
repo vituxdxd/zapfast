@@ -244,13 +244,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // it reaches the top-right corner, or above it when the window is narrow.
     // Measured where the row stands unscrolled, so scrolling moves it away.
     let page = ui.max_rect();
-    let column_width = (page.width() - 2.0 * SIDE_MARGIN).clamp(0.0, COLUMN_WIDTH);
+    let watch = crate::watch::active(ui.ctx());
+    let side_margin = if watch { 10.0 } else { SIDE_MARGIN };
+    let top_margin = if watch { 10.0 } else { TOP_MARGIN };
+    let column_width = (page.width() - 2.0 * side_margin).clamp(0.0, COLUMN_WIDTH);
     let room = super::caption_room(
         ui.ctx(),
         Rect::from_min_size(
             pos2(
                 page.center().x - column_width / 2.0,
-                page.top() + TOP_MARGIN,
+                page.top() + top_margin,
             ),
             vec2(column_width, 32.0),
         ),
@@ -263,9 +266,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // The column keeps a readable width and sits in the middle of a
             // wide window instead of leaving the space on its right empty.
             let full = ui.available_width();
-            let width = (full - 2.0 * SIDE_MARGIN).clamp(0.0, COLUMN_WIDTH);
+            let width = (full - 2.0 * side_margin).clamp(0.0, COLUMN_WIDTH);
             let column = Rect::from_min_size(
-                ui.cursor().min + vec2((full - width) / 2.0, TOP_MARGIN),
+                ui.cursor().min + vec2((full - width) / 2.0, top_margin),
                 vec2(width, ui.available_height()),
             );
             ui.ctx()
@@ -522,7 +525,7 @@ fn sections(app: &App) -> Vec<Section> {
     );
     appearance.row(translated(locale, "Language"), "", language_picker);
     // macOS keeps its own traffic lights over ZapFast's headers.
-    if cfg!(any(windows, target_os = "linux")) {
+    if cfg!(any(windows, target_os = "linux")) && !crate::watch::enabled() {
         appearance.row(
             translated(locale, "Custom title bar"),
             translated(
@@ -805,87 +808,89 @@ fn sections(app: &App) -> Vec<Section> {
     }
 
     let mut system = Section::new(translated(locale, "System"));
-    // A closed Mac app stays in the Dock, which brings its window back, so
-    // on macOS the same setting decides only the menu-bar item.
-    if cfg!(target_os = "macos") {
+    if !crate::watch::enabled() {
+        // A closed Mac app stays in the Dock, which brings its window back, so
+        // on macOS the same setting decides only the menu-bar item.
+        if cfg!(target_os = "macos") {
+            system.toggle(
+                translated(locale, "Show in the menu bar"),
+                keyed(translated(
+                    locale,
+                    "Closing the window keeps ZapFast in the Dock. Quit with Ctrl+Q.",
+                )),
+                |settings| &mut settings.keep_running_in_background,
+            );
+        } else {
+            system.toggle(
+                translated(locale, "Keep running when the window closes"),
+                keyed(translated(locale, "Quit from the tray or with Ctrl+Q.")),
+                |settings| &mut settings.keep_running_in_background,
+            );
+            // The macOS menu bar already draws its icon black or white to match.
+            system.row(
+                translated(locale, "Tray icon"),
+                translated(locale, "White or black can match your panel or taskbar."),
+                tray_icon_choice,
+            );
+        }
+        if app.start_with_system.is_some() {
+            system.row(
+                translated(locale, "Start at login"),
+                translated(locale, "Starts in the tray, without a window."),
+                move |ui, app| {
+                    let Some(mut enabled) = app.start_with_system else {
+                        return;
+                    };
+                    let response = widgets::switch(ui, &mut enabled);
+                    theme::reveal_focus(&response);
+                    let label = crate::i18n::gettext(app.locale, "Start at login");
+                    response.widget_info(|| {
+                        egui::WidgetInfo::selected(
+                            egui::Role::CheckBox,
+                            ui.is_enabled(),
+                            enabled,
+                            label.as_ref(),
+                        )
+                    });
+                    if response.changed() {
+                        app.actions.push(Action::SetStartWithSystem(enabled));
+                    }
+                },
+            );
+        }
         system.toggle(
-            translated(locale, "Show in the menu bar"),
-            keyed(translated(
+            translated(locale, "Check for updates"),
+            translated(
                 locale,
-                "Closing the window keeps ZapFast in the Dock. Quit with Ctrl+Q.",
-            )),
-            |settings| &mut settings.keep_running_in_background,
+                "Asks GitHub once a day, sending only the ZapFast version.",
+            ),
+            |settings| &mut settings.check_for_updates,
         );
-    } else {
-        system.toggle(
-            translated(locale, "Keep running when the window closes"),
-            keyed(translated(locale, "Quit from the tray or with Ctrl+Q.")),
-            |settings| &mut settings.keep_running_in_background,
-        );
-        // The macOS menu bar already draws its icon black or white to match.
         system.row(
-            translated(locale, "Tray icon"),
-            translated(locale, "White or black can match your panel or taskbar."),
-            tray_icon_choice,
-        );
-    }
-    if app.start_with_system.is_some() {
-        system.row(
-            translated(locale, "Start at login"),
-            translated(locale, "Starts in the tray, without a window."),
+            translated(locale, "Check for updates now"),
+            update_status(app),
             move |ui, app| {
-                let Some(mut enabled) = app.start_with_system else {
-                    return;
-                };
-                let response = widgets::switch(ui, &mut enabled);
-                theme::reveal_focus(&response);
-                let label = crate::i18n::gettext(app.locale, "Start at login");
-                response.widget_info(|| {
-                    egui::WidgetInfo::selected(
-                        egui::Role::CheckBox,
-                        ui.is_enabled(),
-                        enabled,
-                        label.as_ref(),
-                    )
-                });
-                if response.changed() {
-                    app.actions.push(Action::SetStartWithSystem(enabled));
+                let checking = app.update_check == crate::updates::CheckState::Checking;
+                let label = crate::i18n::gettext(locale, "Check now");
+                let clicked = ui
+                    .add_enabled_ui(!checking, |ui| {
+                        theme::pill_button(ui, &app.palette, &label, false).clicked()
+                    })
+                    .inner;
+                if clicked {
+                    app.actions.push(Action::CheckForUpdates);
                 }
             },
         );
+        system.toggle(
+            translated(locale, "Download updates automatically"),
+            translated(
+                locale,
+                "You still choose when to restart. Package managers and Flatpak update ZapFast themselves.",
+            ),
+            |settings| &mut settings.download_updates_automatically,
+        );
     }
-    system.toggle(
-        translated(locale, "Check for updates"),
-        translated(
-            locale,
-            "Asks GitHub once a day, sending only the ZapFast version.",
-        ),
-        |settings| &mut settings.check_for_updates,
-    );
-    system.row(
-        translated(locale, "Check for updates now"),
-        update_status(app),
-        move |ui, app| {
-            let checking = app.update_check == crate::updates::CheckState::Checking;
-            let label = crate::i18n::gettext(locale, "Check now");
-            let clicked = ui
-                .add_enabled_ui(!checking, |ui| {
-                    theme::pill_button(ui, &app.palette, &label, false).clicked()
-                })
-                .inner;
-            if clicked {
-                app.actions.push(Action::CheckForUpdates);
-            }
-        },
-    );
-    system.toggle(
-        translated(locale, "Download updates automatically"),
-        translated(
-            locale,
-            "You still choose when to restart. Package managers and Flatpak update ZapFast themselves.",
-        ),
-        |settings| &mut settings.download_updates_automatically,
-    );
     let environment = app
         .settings
         .proxy
@@ -1325,27 +1330,29 @@ fn theme_picker(ui: &mut egui::Ui, app: &mut App) {
             info.current_text_value = Some(selected.to_owned());
             info
         });
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::ExternalLink),
-            &crate::i18n::gettext(app.locale, "Open themes folder"),
-            false,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::OpenThemesFolder);
-        }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::ExternalLink),
-            &crate::i18n::gettext(app.locale, "How to make a theme"),
-            false,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::OpenUrl(THEMES_GUIDE.to_owned()));
+        if !crate::watch::enabled() {
+            if theme::soft_button(
+                ui,
+                &palette,
+                Some(Icon::ExternalLink),
+                &crate::i18n::gettext(app.locale, "Open themes folder"),
+                false,
+            )
+            .clicked()
+            {
+                app.actions.push(Action::OpenThemesFolder);
+            }
+            if theme::soft_button(
+                ui,
+                &palette,
+                Some(Icon::ExternalLink),
+                &crate::i18n::gettext(app.locale, "How to make a theme"),
+                false,
+            )
+            .clicked()
+            {
+                app.actions.push(Action::OpenUrl(THEMES_GUIDE.to_owned()));
+            }
         }
     });
 }

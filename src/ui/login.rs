@@ -26,6 +26,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 /// a proxy set there brings a code to scan (#1705). It sits in the card's own
 /// corner, clear of the window's buttons.
 fn settings_button(app: &mut App, ui: &mut egui::Ui) {
+    if crate::watch::active(ui.ctx()) {
+        // Rendered inline in the compact watch header row.
+        return;
+    }
     const SIDE: f32 = 32.0;
     // How far the button reaches into the card's margin.
     const OUT: f32 = 18.0;
@@ -68,12 +72,76 @@ pub(super) fn card(
     body: impl FnOnce(&mut App, &mut egui::Ui),
 ) {
     let palette = app.palette;
+    let watch = crate::watch::active(ui.ctx());
     egui::CentralPanel::default()
         .frame(Frame::new().fill(palette.window))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let top = theme::blend(palette.window, palette.accent, 0.10);
             super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
+            if watch {
+                egui::ScrollArea::vertical()
+                    .id_salt((salt, "watch-login-scroll"))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let margin = 10.0;
+                        let card_width = (rect.width() - margin * 2.0).max(200.0);
+                        ui.add_space(margin);
+                        ui.vertical_centered(|ui| {
+                            Frame::new()
+                                .fill(palette.panel)
+                                .stroke(Stroke::new(1.0, palette.outline))
+                                .corner_radius(CornerRadius::same(theme::RADIUS + 4))
+                                .inner_margin(Margin::same(14))
+                                .show(ui, |ui| {
+                                    ui.set_width((card_width - 28.0).max(160.0));
+                                    ui.spacing_mut().item_spacing.y = 6.0;
+                                    ui.horizontal(|ui| {
+                                        let (logo, _) = ui.allocate_exact_size(
+                                            Vec2::splat(30.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        theme::mark(ui, logo.center(), 30.0);
+                                        theme::text(
+                                            ui,
+                                            "ZapFast",
+                                            theme::bold(20.0),
+                                            palette.text,
+                                        );
+                                        ui.with_layout(
+                                            Layout::right_to_left(Align::Center),
+                                            |ui| {
+                                                let label = super::keys::label(
+                                                    &crate::i18n::gettext(
+                                                        app.locale,
+                                                        "Settings (Ctrl+,)",
+                                                    ),
+                                                );
+                                                if theme::icon_button(
+                                                    ui,
+                                                    Icon::Settings,
+                                                    18.0,
+                                                    palette.secondary,
+                                                    palette.text,
+                                                    &label,
+                                                )
+                                                .clicked()
+                                                {
+                                                    app.actions.push(Action::Open(
+                                                        crate::model::Page::Settings,
+                                                    ));
+                                                }
+                                            },
+                                        );
+                                    });
+                                    ui.add_space(2.0);
+                                    body(app, ui);
+                                });
+                        });
+                        ui.add_space(margin);
+                    });
+                return;
+            }
             let card_width = (460.0_f32.min(rect.width() - 24.0)).max(0.0);
             // Center the card using its previous height. Its content determines
             // the next frame's height.
@@ -245,13 +313,18 @@ pub(super) fn busy(ui: &mut egui::Ui, color: egui::Color32, label: &str) {
 fn qr_view(app: &mut App, ui: &mut egui::Ui, code: &str) {
     let palette = app.palette;
     let locale = app.locale;
+    let watch = crate::watch::active(ui.ctx());
     theme::text(
         ui,
         crate::i18n::gettext(locale, "Link this computer"),
-        theme::semibold(16.0),
+        theme::semibold(if watch { 14.5 } else { 16.0 }),
         palette.text,
     );
-    let side = 260.0;
+    let side = if watch {
+        (ui.available_width() - 16.0).clamp(180.0, 224.0)
+    } else {
+        260.0
+    };
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
     match Qr::encode(code) {
         Some(qr) => qr.paint(ui, rect, egui::Color32::BLACK, egui::Color32::WHITE),
@@ -259,6 +332,31 @@ fn qr_view(app: &mut App, ui: &mut egui::Ui, code: &str) {
             ui.painter().rect_filled(rect, 8.0, palette.surface);
             theme::paint_icon(ui, Icon::CircleAlert, rect, 32.0, palette.danger);
         }
+    }
+    if watch {
+        ui.add_space(6.0);
+        if theme::soft_button(
+            ui,
+            &palette,
+            Some(Icon::Smartphone),
+            &crate::i18n::gettext(locale, "Link with phone number instead"),
+            false,
+        )
+        .clicked()
+        {
+            app.actions.push(Action::ShowDialog(Dialog::PairWithPhone));
+        }
+        ui.add_space(4.0);
+        theme::paragraph(
+            ui,
+            crate::i18n::gettext(
+                locale,
+                "Tap Menu or Settings, then Linked devices",
+            ),
+            theme::regular(12.0),
+            palette.secondary,
+        );
+        return;
     }
     ui.add_space(4.0);
     let step1 = crate::i18n::gettext(locale, "Open WhatsApp on your phone");
@@ -293,17 +391,18 @@ fn qr_view(app: &mut App, ui: &mut egui::Ui, code: &str) {
 fn pair_code_view(app: &mut App, ui: &mut egui::Ui, code: &str, phone: Option<&str>) {
     let palette = app.palette;
     let locale = app.locale;
+    let watch = crate::watch::active(ui.ctx());
     theme::text(
         ui,
         crate::i18n::gettext(locale, "Enter this code on your phone"),
-        theme::semibold(16.0),
+        theme::semibold(if watch { 15.0 } else { 16.0 }),
         palette.text,
     );
     if let Some(phone) = phone {
         let for_phone = crate::i18n::gettext(locale, "for +{phone}").replace("{phone}", phone);
         theme::text(ui, for_phone, theme::regular(13.0), palette.secondary);
     }
-    ui.add_space(8.0);
+    ui.add_space(if watch { 4.0 } else { 8.0 });
     let shown = if code.len() == 8 && !code.contains('-') {
         format!("{}-{}", &code[..4], &code[4..])
     } else {
@@ -312,11 +411,11 @@ fn pair_code_view(app: &mut App, ui: &mut egui::Ui, code: &str, phone: Option<&s
     Frame::new()
         .fill(palette.surface)
         .corner_radius(CornerRadius::same(theme::RADIUS))
-        .inner_margin(Margin::symmetric(22, 12))
+        .inner_margin(Margin::symmetric(if watch { 16 } else { 22 }, if watch { 10 } else { 12 }))
         .show(ui, |ui| {
-            theme::text(ui, &shown, theme::bold(30.0), palette.text);
+            theme::text(ui, &shown, theme::bold(if watch { 26.0 } else { 30.0 }), palette.text);
         });
-    ui.add_space(8.0);
+    ui.add_space(if watch { 6.0 } else { 8.0 });
     let step1 = crate::i18n::gettext(locale, "Open WhatsApp on your phone");
     let step2 = crate::i18n::gettext(locale, "Tap Menu or Settings, then Linked devices");
     let step3 = crate::i18n::gettext(
@@ -325,20 +424,28 @@ fn pair_code_view(app: &mut App, ui: &mut egui::Ui, code: &str, phone: Option<&s
     );
     let steps = [&step1, &step2, &step3];
     for (index, step) in steps.iter().enumerate() {
-        super::mirror::horizontal(ui, locale.rtl(), |ui| {
-            ui.add_space(12.0);
-            theme::text(
+        if watch {
+            theme::paragraph(
                 ui,
-                format!("{}.", index + 1),
-                theme::semibold(13.0),
-                palette.accent,
+                format!("{}. {}", index + 1, step.as_ref()),
+                theme::regular(12.5),
+                palette.secondary,
             );
-            theme::text(ui, step.as_ref(), theme::regular(13.0), palette.secondary);
-        });
+        } else {
+            super::mirror::horizontal(ui, locale.rtl(), |ui| {
+                ui.add_space(12.0);
+                theme::text(
+                    ui,
+                    format!("{}.", index + 1),
+                    theme::semibold(13.0),
+                    palette.accent,
+                );
+                theme::text(ui, step.as_ref(), theme::regular(13.0), palette.secondary);
+            });
+        }
     }
-    ui.add_space(10.0);
-    ui.horizontal(|ui| {
-        ui.add_space((ui.available_width() - 200.0).max(0.0) / 2.0);
+    ui.add_space(8.0);
+    if watch {
         if theme::soft_button(
             ui,
             &palette,
@@ -350,5 +457,20 @@ fn pair_code_view(app: &mut App, ui: &mut egui::Ui, code: &str, phone: Option<&s
         {
             app.actions.push(Action::CopyText(code.to_owned()));
         }
-    });
+    } else {
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 200.0).max(0.0) / 2.0);
+            if theme::soft_button(
+                ui,
+                &palette,
+                Some(Icon::Copy),
+                &crate::i18n::gettext(locale, "Copy code"),
+                false,
+            )
+            .clicked()
+            {
+                app.actions.push(Action::CopyText(code.to_owned()));
+            }
+        });
+    }
 }

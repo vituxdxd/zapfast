@@ -2300,7 +2300,10 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                 app.actions.push(Action::SendRecording);
                 app.focus_composer = true;
             }
-            if app.settings.show_shortcut_hints && review_send.is_none() {
+            if app.settings.show_shortcut_hints
+                && !crate::watch::active(ui.ctx())
+                && review_send.is_none()
+            {
                 let hint_text = if enter_sends {
                     crate::i18n::gettext(app.locale, "Enter sends · Shift+Enter for a new line · *bold* _italic_ ~strike~ · Ctrl+V pastes a picture")
                 } else {
@@ -3885,7 +3888,9 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
             if filler > 0.0 {
                 ui.add_space(filler);
             }
-            let side = if palette.bubbles == theme::BubbleStyle::Messages {
+            let side = if crate::watch::active(ui.ctx()) {
+                10
+            } else if palette.bubbles == theme::BubbleStyle::Messages {
                 MESSAGES_SIDE_MARGIN
             } else {
                 WHATSAPP_SIDE_MARGIN
@@ -5690,6 +5695,8 @@ fn bubble(
     let carousel = matches!(&message.content, Content::Interactive { card: Some(card), .. } if !card.carousel.is_empty());
     let share = if carousel {
         0.95
+    } else if crate::watch::active(ui.ctx()) {
+        0.84
     } else if view.palette.bubbles == theme::BubbleStyle::Messages {
         MESSAGES_WIDTH_SHARE
     } else {

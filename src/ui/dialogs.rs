@@ -17,21 +17,31 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let palette = app.palette;
+    let watch = crate::watch::active(ctx);
     let frame = Frame::new()
         .fill(palette.overlay)
         .stroke(Stroke::new(1.0, palette.outline))
         .corner_radius(CornerRadius::same(theme::RADIUS + 4))
-        .inner_margin(Margin::same(if matches!(dialog, Dialog::Forward { .. }) {
-            12
-        } else {
-            22
-        }))
+        .inner_margin(Margin::same(
+            if watch || matches!(dialog, Dialog::Forward { .. }) {
+                12
+            } else {
+                22
+            },
+        ))
         .shadow(palette.modal_shadow());
-    let response = egui::Modal::new(modal_id())
+    let mut modal = egui::Modal::new(modal_id())
         .frame(frame)
-        .backdrop_color(palette.shadow)
-        .show(ctx, |ui| {
-            ui.set_width(match dialog {
+        .backdrop_color(palette.shadow);
+    if watch {
+        modal = modal.area(
+            egui::Modal::default_area(modal_id())
+                .anchor(egui::Align2::CENTER_TOP, vec2(0.0, 12.0)),
+        );
+    }
+    let max_modal_w = (ctx.content_rect().width() - if watch { 36.0 } else { 48.0 }).max(220.0);
+    let response = modal.show(ctx, |ui| {
+            let desired_width = match dialog {
                 Dialog::Shortcuts => shortcuts_width(ui.ctx().content_rect().width()),
                 Dialog::About => 380.0,
                 Dialog::ConfirmUnlink => 380.0,
@@ -84,6 +94,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 | Dialog::ConfirmRemoveMember { .. }
                 | Dialog::ConfirmCallWithoutProxy { .. }
                 | Dialog::ConfirmJoinCallLink { .. } => 380.0,
+            };
+            ui.set_width(if watch {
+                desired_width.min(max_modal_w)
+            } else {
+                desired_width
             });
             ui.spacing_mut().item_spacing.y = 8.0;
             // Mirrored, the dialog's rows start at its right: egui lays a
@@ -177,7 +192,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             )
         });
     }
-    if response.should_close() {
+    if response.should_close() && !super::watch_keyboard::pointer_inside(ctx) {
         app.actions.push(Action::CloseDialog);
     }
 }

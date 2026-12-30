@@ -36,6 +36,7 @@ pub mod update;
 pub mod updates;
 mod viewfinder;
 mod voice_bar;
+pub mod watch_keyboard;
 pub mod widgets;
 
 use egui::{Align2, CornerRadius, Frame, Margin, Stroke, vec2};
@@ -49,6 +50,7 @@ use crate::theme::{self, Icon};
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
+    watch_keyboard::begin_frame(ctx);
     mirror::set_rtl(ctx, app.locale.rtl());
     // The caption buttons ZapFast draws stay opposite the rail, as they are
     // when it is on the left.
@@ -100,6 +102,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     ctx.data_mut(|data| data.remove::<egui::Rect>(composer_rect_id()));
     titlebar_strip(app, ui);
     if !app.is_linked() {
+        watch_keyboard::show_docked(app, ui);
         // Settings open before linking too, over the whole window (#1705).
         if matches!(app.page, Page::Settings | Page::Wallpaper) {
             egui::CentralPanel::default()
@@ -112,6 +115,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             login::show(app, ui);
             accounts::corner(app, ctx);
         }
+        watch_keyboard::show_over_modal(app, ctx);
         dialogs::show(app, ctx);
         overlay::finish(ctx);
         update::show(app, ctx);
@@ -119,6 +123,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         focus_ring(app, ctx);
         announce(app, ctx);
         window_chrome(app, ui);
+        if crate::watch::enabled() {
+            ctx.set_cursor_icon(egui::CursorIcon::None);
+        }
         return;
     }
     let narrow = narrow(ctx);
@@ -131,6 +138,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let slide = narrow_slide(ctx, view);
     // A call the reader stepped away from keeps a strip along the bottom.
     call::strip(app, ui);
+    watch_keyboard::show_docked(app, ui);
     match slide {
         Some(progress) => slide_in(app, ui, list_only, progress),
         None => main_view(app, ui, list_only),
@@ -139,6 +147,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     focus::finish(ctx, main_navigation);
     update::show(app, ctx);
     picker::show(app, ctx);
+    watch_keyboard::show_over_modal(app, ctx);
     dialogs::show(app, ctx);
     image_preview::show(app, ctx);
     image_preview::show_sticker(app, ctx);
@@ -151,6 +160,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     focus_ring(app, ctx);
     announce(app, ctx);
     window_chrome(app, ui);
+    if crate::watch::enabled() {
+        ctx.set_cursor_icon(egui::CursorIcon::None);
+    }
 }
 
 /// Whether a narrow window shows the list pane: the chat list with no chat
