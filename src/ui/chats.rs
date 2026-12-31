@@ -160,9 +160,9 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
     let watch = crate::watch::active(ui.ctx());
     Frame::new()
         .inner_margin(Margin {
-            left: 14,
-            right: if watch { 24 } else { 14 },
-            top: if watch { 16 } else { 8 },
+            left: if watch { 26 } else { 14 },
+            right: if watch { 26 } else { 14 },
+            top: if watch { 18 } else { 8 },
             bottom: HEADER_BOTTOM as i8,
         })
         .show(ui, |ui| {
@@ -196,9 +196,17 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                 |ui| {
                     ui.add_space(start_room);
                     let buttons = list_header_buttons(app, ui.ctx());
+                    let watch_avatar = watch
+                        && app.page == Page::Chats
+                        && !app.show_starred
+                        && !app.show_archived
+                        && !app.locked_folder
+                        && !app.show_all_unread;
                     // The title measures its room from the buttons and the
                     // caption buttons' room after them.
-                    let buttons_width = header_buttons_width(ui, &buttons) + end_room;
+                    let buttons_width = header_buttons_width(ui, &buttons)
+                        + if watch_avatar { 34.0 } else { 0.0 }
+                        + end_room;
                     if app.page == Page::Calls && app.new_call {
                         new_call_header(app, ui, 20.0, buttons_width);
                     } else if app.page != Page::Calls && app.show_all_unread {
@@ -284,6 +292,11 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                     }
                     ui.with_layout(super::mirror::end_to_start(rtl, Align::Center), |ui| {
                         ui.add_space(end_room);
+                        if watch_avatar {
+                            super::accounts::avatar_button(app, ui, 26.0)
+                                .tab_stop(Stop::Profile);
+                            ui.add_space(6.0);
+                        }
                         header_button_row(app, ui, &buttons, false);
                     });
                 },

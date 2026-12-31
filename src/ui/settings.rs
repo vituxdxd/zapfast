@@ -256,9 +256,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 Frame::new()
                     .fill(palette.panel)
                     .inner_margin(Margin {
-                        left: 22,
-                        right: 22,
-                        top: 12,
+                        left: 26,
+                        right: 26,
+                        top: 16,
                         bottom: 6,
                     }),
             )

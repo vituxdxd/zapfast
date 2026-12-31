@@ -15,6 +15,8 @@ Adaptação do [ZapFast](https://github.com/crmne/zapfast) (branch `ai35g-watch`
   - tela de QR e código de pareamento sem cortes verticais nem horizontais;
   - modais ancorados no topo acima do teclado e com largura limitada à tela;
   - bolhas de mensagem mais largas (84% da largura, margem lateral de 10 px) e remoção da barra de atalhos de teclado;
+  - barra de navegação inferior no modo relógio (`src/ui/rail.rs`), substituindo a barra lateral de 52 px que colidia com o gesto de borda esquerda do Lipstick e com os cantos arredondados da tela;
+  - margens de segurança ajustadas para o vidro arredondado do ULTRA Ai 3 5G e traduções PT-BR revisadas para telas principais (`assets/i18n/pt-BR.po`);
   - ocultação de opções exclusivas de desktop em Configurações (tray, barra de título customizada, autostart em bandeja, auto-update de builds desktop).
 - **Memória e bateria (`src/image_cache.rs`, `src/app.rs`, `src/settings.rs`)**:
   - limite do cache de imagens decodificadas reduzido para 16 MiB (contra 48 MiB no desktop);

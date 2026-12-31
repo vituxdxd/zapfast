@@ -684,13 +684,11 @@ msgid "{hours} h {minutes} min"
 msgstr "{hours} h {minutes} min"
 
 #: src/ui/chats.rs:219 src/ui/chats.rs:691
-#, fuzzy
 msgid "All accounts"
-msgstr "Adicionar conta"
+msgstr "Todas as contas"
 
 #: src/ui/chats.rs:231 src/ui/chats.rs:252 src/ui/chats.rs:703
 #: src/ui/chats.rs:724 src/ui/conversation.rs:490
-#, fuzzy
 msgid "Back to chats"
 msgstr "Voltar para as conversas"
 
@@ -714,14 +712,13 @@ msgstr "Chamadas"
 
 #: src/ui/chats.rs:317 src/ui/updates.rs:349 src/ui/keys.rs:1500
 #: src/ui/rail.rs:417
-#, fuzzy
 msgid "Updates"
-msgstr "Atualizar"
+msgstr "Atualizações"
 
 #: src/ui/chats.rs:318 src/ui/keys.rs:1501 src/ui/rail.rs:432
 #: src/ui/communities.rs:937
 msgid "Communities"
-msgstr ""
+msgstr "Comunidades"
 
 #: src/ui/chats.rs:319 src/ui/chats.rs:1633 src/ui/settings.rs:536
 #: src/ui/keys.rs:1498 src/ui/rail.rs:399
@@ -738,7 +735,7 @@ msgstr "Nova chamada"
 
 #: src/ui/chats.rs:357
 msgid "Search communities or groups"
-msgstr ""
+msgstr "Buscar comunidades ou grupos"
 
 #: src/ui/chats.rs:372 src/ui/info.rs:1416
 msgid "Search name or number"
@@ -753,18 +750,16 @@ msgid "New chat"
 msgstr "Nova conversa"
 
 #: src/ui/chats.rs:530
-#, fuzzy
 msgid "Clear call history"
-msgstr "Limpar conversa"
+msgstr "Limpar histórico de chamadas"
 
 #: src/ui/chats.rs:548 src/ui/updates.rs:984
-#, fuzzy
 msgid "New status"
-msgstr "Nova conversa"
+msgstr "Novo status"
 
 #: src/ui/chats.rs:563
 msgid "Refresh communities"
-msgstr ""
+msgstr "Atualizar comunidades"
 
 #: src/ui/chats.rs:573
 msgid "Hide the chat list (⌘B)"
@@ -775,14 +770,12 @@ msgid "Hide the chat list (Ctrl+B)"
 msgstr ""
 
 #: src/ui/chats.rs:855
-#, fuzzy
 msgid "Unmute all channels"
-msgstr "Sair do canal"
+msgstr "Reativar som de todos os canais"
 
 #: src/ui/chats.rs:860
-#, fuzzy
 msgid "Mute all channels"
-msgstr "Sair do canal"
+msgstr "Silenciar todos os canais"
 
 #: src/ui/chats.rs:906
 msgid "No starred messages"
@@ -795,98 +788,85 @@ msgstr ""
 "guardá-la aqui."
 
 #: src/ui/chats.rs:957 src/ui/chats.rs:1338
-#, fuzzy
 msgid "No unread chats"
-msgstr "Conversas não lidas: {count}"
+msgstr "Nenhuma conversa não lida"
 
 #: src/ui/chats.rs:958
 msgid "New messages from every account appear here."
-msgstr ""
+msgstr "Novas mensagens de todas as contas aparecem aqui."
 
 #: src/ui/chats.rs:1333
-#, fuzzy
 msgid "Nothing archived"
-msgstr "Desarquivar"
+msgstr "Nada arquivado"
 
 #: src/ui/chats.rs:1334
 msgid "Archived chats appear here."
-msgstr ""
+msgstr "Conversas arquivadas aparecem aqui."
 
 #: src/ui/chats.rs:1339
-#, fuzzy
 msgid "No private chats"
-msgstr "Mostrar na conversa"
+msgstr "Nenhuma conversa privada"
 
 #: src/ui/chats.rs:1340
-#, fuzzy
 msgid "No channels"
-msgstr "Canais"
+msgstr "Nenhum canal"
 
 #: src/ui/chats.rs:1341
 msgid "No favorites yet"
 msgstr "Ainda não há favoritas"
 
 #: src/ui/chats.rs:1342
-#, fuzzy
 msgid "No groups"
-msgstr "Novo grupo"
+msgstr "Nenhum grupo"
 
 #: src/ui/chats.rs:1346
-#, fuzzy
 msgid "Choose All to see every chat."
-msgstr "Escolha Todas para ver todas as chamadas."
+msgstr "Escolha Todas para ver todas as conversas."
 
 #: src/ui/chats.rs:1350
-#, fuzzy
 msgid "Loading your chats"
-msgstr "Carregando suas figurinhas…"
+msgstr "Carregando suas conversas"
 
 #: src/ui/chats.rs:1351
-#, fuzzy
 msgid "Receiving history from your phone."
-msgstr "Digite este código no seu celular"
+msgstr "Recebendo histórico do seu celular."
 
 #: src/ui/chats.rs:1355
-#, fuzzy
 msgid "No chats yet"
-msgstr "Nenhuma chamada ainda"
+msgstr "Nenhuma conversa ainda"
 
 #: src/ui/chats.rs:1356
 msgid "Use New chat to message a contact or yourself."
-msgstr ""
+msgstr "Use Nova conversa para mandar mensagem a um contato ou a você mesmo."
 
 #: src/ui/chats.rs:1533
-#, fuzzy
 msgid "No locked chats"
-msgstr "Conversas trancadas"
+msgstr "Nenhuma conversa trancada"
 
 #: src/ui/chats.rs:1536
 msgid "Lock a chat from its context menu to hide it here."
-msgstr ""
+msgstr "Tranque uma conversa pelo menu dela para escondê-la aqui."
 
 #: src/ui/chats.rs:1616
-#, fuzzy
 msgid "No results"
-msgstr "Resultados da enquete"
+msgstr "Nenhum resultado"
 
 #: src/ui/chats.rs:1617
 msgid "Try another name, number, or message text."
-msgstr ""
+msgstr "Tente outro nome, número ou texto da mensagem."
 
 #: src/ui/chats.rs:1684
-#, fuzzy
 msgid "Messages"
-msgstr "Conversar"
+msgstr "Mensagens"
 
 #: src/ui/chats.rs:1690
-#, fuzzy
 msgid "Contacts"
-msgstr "Contato"
+msgstr "Contatos"
 
 #: src/ui/chats.rs:1720
-#, fuzzy, rust-format
+#, rust-format
 msgid "Open chat with {number}"
-msgstr "Abrir a conversa com {name}"
+msgstr "Abrir conversa com {number}"
 
 #: src/ui/chats.rs:1825 src/ui/conversation.rs:2806 src/ui/conversation.rs:4329
 #: src/ui/conversation.rs:4468 src/ui/conversation.rs:4526
@@ -909,18 +889,17 @@ msgid "{name} is recording audio…"
 msgstr "{name} está gravando áudio…"
 
 #: src/ui/chats.rs:2131 src/ui/conversation.rs:1031
-#, fuzzy, rust-format
+#, rust-format
 msgid "{name} is typing…"
-msgstr "{name} está gravando áudio…"
+msgstr "{name} está digitando…"
 
 #: src/ui/chats.rs:2134 src/ui/conversation.rs:1062
 msgid "recording audio…"
 msgstr "gravando áudio…"
 
 #: src/ui/chats.rs:2136 src/ui/conversation.rs:1064
-#, fuzzy
 msgid "typing…"
-msgstr "Salvando…"
+msgstr "digitando…"
 
 #: src/ui/chats.rs:2148
 msgid "Draft:"
@@ -1110,9 +1089,8 @@ msgstr "Buscar mensagens"
 
 #: src/ui/conversation.rs:782 src/ui/communities.rs:1382
 #: src/ui/communities.rs:1506
-#, fuzzy
 msgid "View community"
-msgstr "Visualização única"
+msgstr "Ver comunidade"
 
 #: src/ui/conversation.rs:865 src/ui/call.rs:156 src/ui/call.rs:693
 msgid "Hang up"
@@ -1136,7 +1114,7 @@ msgstr "{names} e {last} estão gravando áudio…"
 #: src/ui/conversation.rs:1071 src/app.rs:4059 src/ui/communities.rs:98
 #: src/ui/communities.rs:750 src/ui/communities.rs:1247
 msgid "Announcements"
-msgstr ""
+msgstr "Avisos"
 
 #: src/ui/conversation.rs:1086 src/app.rs:4046
 msgid "Group"
@@ -2401,7 +2379,7 @@ msgstr ""
 #: src/ui/dialogs.rs:2209 src/ui/communities.rs:1124 src/ui/communities.rs:1313
 #: src/ui/communities.rs:1486
 msgid "Join"
-msgstr ""
+msgstr "Entrar"
 
 #: src/ui/dialogs.rs:2230
 msgid "Remove from the group?"
@@ -3268,27 +3246,24 @@ msgid "My status"
 msgstr ""
 
 #: src/ui/updates.rs:173
-#, fuzzy
 msgid "No updates"
-msgstr "Fechar a atualização"
+msgstr "Sem atualizações"
 
 #: src/ui/updates.rs:176
-#, fuzzy
 msgid ""
 "Status updates from your contacts, and the ones you post, appear here for 24 "
 "hours."
 msgstr ""
-"As chamadas do histórico do seu celular e as que você fizer aqui aparecem "
-"aqui."
+"Atualizações de status dos seus contatos e as que você publicar aparecem "
+"aqui por 24 horas."
 
 #: src/ui/updates.rs:181 src/ui/calls.rs:224 src/ui/message_info.rs:105
 msgid "Loading…"
 msgstr "Carregando…"
 
 #: src/ui/updates.rs:182
-#, fuzzy
 msgid "Reading this account's status updates."
-msgstr "Lendo as chamadas desta conta."
+msgstr "Lendo as atualizações de status desta conta."
 
 #: src/ui/updates.rs:210
 #, fuzzy
@@ -7002,31 +6977,28 @@ msgstr[0] "Novo grupo"
 msgstr[1] "Novo grupo"
 
 #: src/ui/communities.rs:175
-#, fuzzy
 msgid "Loading communities"
-msgstr "Carregando suas figurinhas…"
+msgstr "Carregando comunidades"
 
 #: src/ui/communities.rs:176
 msgid "Fetching your WhatsApp Communities and subgroups…"
-msgstr ""
+msgstr "Buscando suas Comunidades e subgrupos do WhatsApp…"
 
 #: src/ui/communities.rs:183
-#, fuzzy
 msgid "No communities yet"
-msgstr "Ninguém ainda"
+msgstr "Nenhuma comunidade ainda"
 
 #: src/ui/communities.rs:186
 msgid "Communities you participate in on WhatsApp appear here."
-msgstr ""
+msgstr "As comunidades do WhatsApp em que você participa aparecem aqui."
 
 #: src/ui/communities.rs:234
-#, fuzzy
 msgid "No matching communities"
-msgstr "Nenhum contato encontrado"
+msgstr "Nenhuma comunidade encontrada"
 
 #: src/ui/communities.rs:235
 msgid "Try another community or group name."
-msgstr ""
+msgstr "Tente outro nome de comunidade ou grupo."
 
 #: src/ui/communities.rs:352
 msgid "Pinned"
@@ -7043,7 +7015,7 @@ msgstr "Recolher"
 #: src/ui/communities.rs:518 src/ui/communities.rs:948
 #: src/ui/communities.rs:1224 src/ui/communities.rs:1404
 msgid "Community"
-msgstr ""
+msgstr "Comunidade"
 
 #: src/ui/communities.rs:594
 msgid "Unpin community"

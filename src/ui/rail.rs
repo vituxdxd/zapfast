@@ -227,7 +227,14 @@ impl Destination {
 /// The rail as a fixed panel on the left, with the chats' avatars between
 /// its two groups. `hidden` says the chat list is hidden: the rail then
 /// offers to show it again and stands beside the conversation.
+///
+/// In smartwatch mode (`watch::active`), switches to a bottom navigation bar
+/// inset from the curved glass corners and clear of AsteroidOS edge swipes.
 pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
+    if crate::watch::active(ui.ctx()) {
+        watch_bottom_bar(app, ui);
+        return;
+    }
     let palette = app.palette;
     let strip = super::macos_title_strip(app, ui.ctx());
     // Beside the list, the window's buttons over the rail (the traffic
@@ -548,6 +555,198 @@ fn destination_button(
         }
     }
     let response = response.bidi_hover_text(label).tab_stop(stop);
+    if destination == Destination::Chats {
+        let menu = fastframe_ui::Menu::new().id(chats_menu_id());
+        menu.show_context(&response, |menu| chats_menu(app, menu));
+    }
+    if response.clicked() {
+        let actions = destination.actions(app);
+        app.actions.extend(actions);
+    }
+}
+
+/// Smartwatch bottom navigation bar: replaces the 52 px left rail so tabs sit
+/// completely clear of the curved glass corners and AsteroidOS left-edge swipe
+/// interception, while giving the list pane the full 412 px width and leaving a
+/// safe bottom margin above the system Recents swipe-up handle.
+fn watch_bottom_bar(app: &mut App, ui: &mut egui::Ui) {
+    if super::watch_keyboard::is_open(ui.ctx()) {
+        return;
+    }
+    let palette = app.palette;
+    let destinations: Vec<Destination> = [
+        Destination::Chats,
+        Destination::Calls,
+        Destination::Updates,
+        Destination::Communities,
+        Destination::Starred,
+        Destination::AllUnread,
+        Destination::Archived,
+        Destination::Locked,
+        Destination::Settings,
+    ]
+    .into_iter()
+    .filter(|destination| destination.offered(app))
+    .collect();
+
+    let response = egui::Panel::bottom("watch-nav-bar")
+        .resizable(false)
+        .show_separator_line(false)
+        .frame(
+            Frame::new()
+                .fill(palette.rail())
+                .inner_margin(Margin {
+                    left: 24,
+                    right: 24,
+                    top: 6,
+                    bottom: 22,
+                }),
+        )
+        .show(ui, |ui| {
+            let count = destinations.len().max(1) as f32;
+            let row_h = 44.0;
+            let cell_w = (ui.available_width() / count).max(36.0);
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.allocate_ui_with_layout(
+                vec2(ui.available_width(), row_h),
+                super::mirror::start_to_end(app.locale.rtl(), egui::Align::Center),
+                |ui| {
+                    for destination in destinations {
+                        watch_destination_button(app, ui, &palette, destination, cell_w, row_h);
+                    }
+                },
+            );
+        });
+    let rect = response.response.rect;
+    ui.painter().hline(
+        rect.x_range(),
+        rect.top(),
+        egui::Stroke::new(1.0, palette.outline),
+    );
+    ui.ctx().data_mut(|data| data.insert_temp(rect_id(), rect));
+}
+
+fn watch_destination_button(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    destination: Destination,
+    width: f32,
+    height: f32,
+) {
+    let lit = destination.lit(app);
+    let mut badge = 0;
+    let (icon, stop, label) = match destination {
+        Destination::Chats => (
+            Icon::MessageCircle,
+            Stop::Chats,
+            gettext(app.locale, "Chats").into_owned(),
+        ),
+        Destination::Calls => (
+            Icon::Phone,
+            Stop::Calls,
+            gettext(app.locale, "Calls").into_owned(),
+        ),
+        Destination::Updates => (
+            Icon::CircleDashed,
+            Stop::Updates,
+            gettext(app.locale, "Updates").into_owned(),
+        ),
+        Destination::Communities => {
+            badge = app
+                .communities
+                .iter()
+                .map(|c| app.community_unread(c))
+                .sum::<usize>() as u32;
+            (
+                Icon::Users,
+                Stop::Communities,
+                gettext(app.locale, "Communities").into_owned(),
+            )
+        }
+        Destination::AllUnread => {
+            badge = app.unread_chat_count_everywhere();
+            (
+                Icon::Inbox,
+                Stop::AllUnread,
+                gettext(app.locale, "Unread in every account").into_owned(),
+            )
+        }
+        Destination::Starred => (
+            Icon::Star,
+            Stop::Starred,
+            gettext(app.locale, "Starred messages").into_owned(),
+        ),
+        Destination::Archived => {
+            badge = app.archived_unread() as u32;
+            (
+                Icon::Archive,
+                Stop::Archived,
+                gettext(app.locale, "Archived").into_owned(),
+            )
+        }
+        Destination::Locked => (
+            Icon::Lock,
+            Stop::Locked,
+            gettext(app.locale, "Locked").into_owned(),
+        ),
+        Destination::Settings => (
+            Icon::Settings,
+            Stop::Settings,
+            gettext(app.locale, "Settings").into_owned(),
+        ),
+    };
+    let (cell, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    let response = ui.interact(cell, destination_id(destination), Sense::click());
+    let spoken = if badge > 0 {
+        format!("{label}, {badge}")
+    } else {
+        label.clone()
+    };
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), lit, spoken.as_str())
+    });
+    if ui.is_rect_visible(cell) {
+        let pressed = response.is_pointer_button_down_on();
+        let plate = Rect::from_center_size(cell.center(), vec2((width - 8.0).min(46.0), 36.0));
+        if lit {
+            ui.painter()
+                .rect_filled(plate, egui::CornerRadius::same(12), palette.surface_active);
+        } else if pressed {
+            ui.painter()
+                .rect_filled(plate, egui::CornerRadius::same(12), palette.surface_hover);
+        }
+        let tint = if lit {
+            palette.accent
+        } else if pressed {
+            palette.text
+        } else {
+            palette.secondary
+        };
+        let scale = if pressed { 0.92 } else { 1.0 };
+        theme::paint_icon(ui, icon, plate, 21.0 * scale, tint);
+        if badge > 0 {
+            let behind = if lit {
+                palette.surface_active
+            } else if pressed {
+                palette.surface_hover
+            } else {
+                palette.rail()
+            };
+            let ring = behind.is_opaque().then_some(behind);
+            let drawn = widgets::icon_badge(
+                ui,
+                palette,
+                Rect::from_center_size(plate.center(), Vec2::splat(21.0)),
+                badge,
+                ring,
+                cell.right() - BADGE_MARGIN,
+            );
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(badge_rect_id(destination), drawn));
+        }
+    }
+    let response = response.tab_stop(stop);
     if destination == Destination::Chats {
         let menu = fastframe_ui::Menu::new().id(chats_menu_id());
         menu.show_context(&response, |menu| chats_menu(app, menu));

@@ -443,9 +443,9 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                 })
                 .inner_margin(if watch {
                     Margin {
-                        left: 22,
-                        right: 22,
-                        top: 14,
+                        left: 26,
+                        right: 26,
+                        top: 18,
                         bottom: 8,
                     }
                 } else {
@@ -1604,10 +1604,10 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                 .fill(Color32::TRANSPARENT)
                 .inner_margin(if watch {
                     Margin {
-                        left: 18,
-                        right: 18,
+                        left: 22,
+                        right: 22,
                         top: COMPOSER_TOP,
-                        bottom: 16,
+                        bottom: 24,
                     }
                 } else {
                     Margin {

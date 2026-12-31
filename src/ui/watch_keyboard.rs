@@ -111,7 +111,7 @@ pub fn show_docked(app: &App, ui: &mut egui::Ui) {
                     left: 6,
                     right: 6,
                     top: 4,
-                    bottom: 16,
+                    bottom: 22,
                 }),
         )
         .show(ui, |ui| {
@@ -146,7 +146,7 @@ pub fn show_over_modal(app: &App, ctx: &egui::Context) {
                     left: 4,
                     right: 4,
                     top: 4,
-                    bottom: 6,
+                    bottom: 20,
                 })
                 .show(ui, |ui| {
                     ui.set_width((width - 8.0).max(200.0));
